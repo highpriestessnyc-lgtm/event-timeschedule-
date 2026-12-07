@@ -16,6 +16,7 @@ ROUND_PRESETS,
 SIMPLE_PRESETS,
 actualOffsetSec,
 blockDetail,
+blockRunMethod,
 buildDocFromPoster,
 classifyPosterRow,
 blockDurationSec,
@@ -4643,6 +4644,10 @@ function GenreMiniSheets({
                   const b = row.block;
                   const pal = kindPalette(b);
                   const active = b.id === activeId;
+                  const runMethod =
+                    b.kind === "qualifier" || b.kind === "tournament"
+                      ? blockRunMethod(doc, b)
+                      : null;
                   return (
                     <button
                       key={b.id}
@@ -4691,6 +4696,17 @@ function GenreMiniSheets({
                         <span className="mt-0.5 block truncate text-base font-black leading-snug">
                           {blockTitle(b)}
                         </span>
+                        {runMethod ? (
+                          <span className="mt-1 block whitespace-pre-line rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-base font-bold leading-snug">
+                            <span
+                              className="font-black"
+                              style={{ color: pal.band }}
+                            >
+                              回し方　
+                            </span>
+                            {runMethod}
+                          </span>
+                        ) : null}
                       </span>
                     </button>
                   );
@@ -4898,6 +4914,10 @@ function SummaryView({
             const tks = blockTimekeepers(b);
             const dj = djForBlock(doc, b);
             const detail = blockDetail(doc, b);
+            const runMethod =
+              b.kind === "qualifier" || b.kind === "tournament"
+                ? blockRunMethod(doc, b)
+                : null;
             return (
               <article
                 key={b.id}
@@ -4925,6 +4945,25 @@ function SummaryView({
                   </span>
                 </header>
                 <div className="flex flex-col gap-1 px-3.5 py-2.5 text-lg leading-relaxed">
+                  {runMethod ? (
+                    <div
+                      className="mb-1 rounded border-2 px-3 py-2 [break-inside:avoid] [print-color-adjust:exact]"
+                      style={{
+                        borderColor: pal.band,
+                        backgroundColor: pal.sheet,
+                      }}
+                    >
+                      <p
+                        className="text-xl font-black"
+                        style={{ color: pal.band }}
+                      >
+                        回し方
+                      </p>
+                      <p className="whitespace-pre-line text-xl font-bold leading-relaxed">
+                        {runMethod}
+                      </p>
+                    </div>
+                  ) : null}
                   {detail ? <p>{detail}</p> : null}
                   {judges ? (
                     <p>

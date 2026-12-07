@@ -1193,6 +1193,114 @@ export function blockDetail(doc: EventDoc, b: Block): string {
   }
 }
 
+/**
+ * サークル進行の表示。total サークルを simultaneous ずつ同時に回し、
+ * 組が変わるときは「 → 」でつなぐ。1組だけなら「同時」、複数組なら
+ * 「A・B → C・Dの順（2回転）」のように回す順番まで出す。
+ */
+function circleSequenceText(total: number, simultaneous: number): string {
+  const n = Math.max(1, Math.floor(total) || 1);
+  if (n === 1) return "Aサークルのみ";
+  const sim = Math.max(1, Math.floor(simultaneous) || 1);
+  const letters = Array.from({ length: n }, (_, i) => circleLabel(i));
+  const groups: string[][] = [];
+  for (let i = 0; i < letters.length; i += sim) {
+    groups.push(letters.slice(i, i + sim));
+  }
+  const text = groups.map((g) => g.join("・")).join(" → ");
+  return groups.length > 1
+    ? `${text}の順（${groups.length}回転）`
+    : `${text}同時`;
+}
+
+/**
+ * 回し方：当日その場でこのブロックをどう回すかの手順文。
+ * 予選・1on1だけに付く（それ以外は null）。既存の入力（ジャンル・
+ * 部門・サークル数・人数・PICK UP・1ムーブ秒数・同時進行数・
+ * PICK UP 連動）から組み立てるだけで、新しい入力欄は要らない。
+ * 谷山CUPの反省（サークルが混ざって二次予選をまとめて回した）への
+ * 対応：部門は同時進行、サークルは組ごとに順番を明示する。
+ * 複数行のときは "\n" 区切り（1行目が全体の進め方、以降が部門・
+ * ラウンドごとの手順）。
+ */
+export function blockRunMethod(doc: EventDoc, b: Block): string | null {
+  if (b.kind === "qualifier") {
+    const lines: string[] = [];
+    const idx = doc.blocks.indexOf(b);
+    const rank = qualifierRoundRank(b.round);
+    const linked = idx >= 0 ? linkedPickupEntries(doc.blocks, idx) : null;
+    if (linked !== null && rank > 0) {
+      const prev = ROUND_PRESETS[rank - 1] ?? "";
+      lines.push(`${prev}の PICK UP ${linked}人が対象`);
+    }
+    const move = `1ムーブ${b.moveSec}秒`;
+    const pickup =
+      b.pickupPerCircle > 0
+        ? (circles: number) =>
+            ` → 各サークル上位${b.pickupPerCircle}人 PICK UP（計${b.pickupPerCircle * circles}人）`
+        : () => "";
+    const sections = qualifierSectionTimes(doc, b);
+    if (sections.length > 0) {
+      // 部門ごと同時進行：各部門が自分のサークルで回す。
+      lines.push(`部門ごと同時進行・${move}`);
+      for (const s of sections) {
+        lines.push(
+          `${s.label || "部門未設定"}：${circleSequenceText(s.circles, b.simultaneous)}（各最大${s.perCircleMax}人）${pickup(s.circles)}`,
+        );
+      }
+    } else {
+      const c = qualifierCalc(b);
+      if (c.perCircleMax === 0) {
+        return lines.length > 0 ? lines.join("\n") : null;
+      }
+      lines.push(
+        `${b.entries}人／${c.totalCircles}サークル（1サークル最大${c.perCircleMax}人）・${circleSequenceText(c.totalCircles, b.simultaneous)}・${move}${pickup(c.totalCircles)}`,
+      );
+    }
+    return lines.join("\n");
+  }
+  if (b.kind === "tournament") {
+    const c = tournamentCalc(b);
+    const lines: string[] = [];
+    // ラウンドを「回し方」の同じ組にまとめる（連続する同条件の
+    // ラウンドは1行に）。同時進行ラウンドで使うサークル数は
+    // 試合数まで（決勝1試合を「A〜D同時」とは書かない）。
+    interface RunGroup {
+      label: string;
+      parallel: boolean;
+      circles: number;
+    }
+    const groups: RunGroup[] = [];
+    for (const r of c.rounds) {
+      const parallel = r.parallel;
+      const eff = parallel
+        ? Math.min(Math.max(1, Math.floor(b.circlesUsed) || 1), r.matches)
+        : 1;
+      const last = groups[groups.length - 1];
+      const piece = `${ROUND_LABEL[r.round]}（${r.matches}試合）`;
+      if (last && last.parallel === parallel && last.circles === eff) {
+        last.label += `・${piece}`;
+      } else {
+        groups.push({ label: piece, parallel, circles: eff });
+      }
+    }
+    for (const g of groups) {
+      if (g.parallel) {
+        lines.push(
+          g.circles >= 2
+            ? `${g.label}：${circleSequenceText(g.circles, g.circles)}進行`
+            : `${g.label}：1サークルで実施`,
+        );
+      } else {
+        lines.push(`${g.label}：1サークル・全ジャッジ注目`);
+      }
+    }
+    lines.push(`1人${b.moves}ムーブ×${b.moveSec}秒`);
+    return lines.join("\n");
+  }
+  return null;
+}
+
 // ---------- formatting ----------
 
 /** Seconds -> "12:30" or "1:05:00" */
