@@ -1,0 +1,34 @@
+{
+  "dependencies": {
+    "@tanstack/react-query": "5.100.10",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "recharts": "2.15.3",
+    "zod": "4.4.3"
+  },
+  "description": "イベント タイムスケジュール作成（Vercel + Supabase 同期版）",
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.13",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "4.3.4",
+    "tailwindcss": "4.1.13",
+    "tailwindcss-safe-area": "1.3.0",
+    "typescript": "5.6.3",
+    "vite": "6.0.7",
+    "@types/node": "22.10.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "event-timeschedule",
+  "private": true,
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "import-events": "node scripts/import-events.mjs",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
